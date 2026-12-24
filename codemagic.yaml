@@ -1,0 +1,36 @@
+workflows:
+  fly-immo-ios:
+    name: FLY IMMO iOS
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      node: 24
+      xcode: latest
+
+    scripts:
+      - name: Installer les dépendances
+        script: npm install
+
+      - name: Créer le projet iOS
+        script: npx cap add ios
+
+      - name: Synchroniser FLY IMMO
+        script: npx cap sync ios
+
+      - name: Compiler pour le simulateur iPhone
+        script: |
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
+          mkdir -p out
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/Build/Products/Debug-iphonesimulator/App.app \
+            out/FLY-IMMO-Simulator.zip
+
+    artifacts:
+      - out/FLY-IMMO-Simulator.zip
